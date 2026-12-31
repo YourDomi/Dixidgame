@@ -68,7 +68,7 @@ export function useGame(id: string) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const latest = useRef(0);
-  const acting = useRef(false);
+  const acting = useRef<Promise<unknown> | null>(null);
 
   const take = useCallback((next: GameView) => {
     // An answer that was overtaken by a newer one is old news.
@@ -118,8 +118,13 @@ export function useGame(id: string) {
   }, [id, take]);
 
   const act = useCallback(async (action: Action): Promise<boolean> => {
-    if (acting.current) return false;
-    acting.current = true;
+    // A second press on the same button is dropped. Settings are quick to press in a row, so those wait in line.
+    while (acting.current) {
+      if (action.type !== "settings") return false;
+      await acting.current;
+    }
+    let done = () => {};
+    acting.current = new Promise<void>((resolve) => (done = resolve));
     setBusy(true);
     setError(null);
     try {
@@ -129,8 +134,9 @@ export function useGame(id: string) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
       return false;
     } finally {
-      acting.current = false;
+      acting.current = null;
       setBusy(false);
+      done();
     }
   }, [id, take]);
 
