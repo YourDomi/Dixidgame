@@ -6,6 +6,7 @@ import type { GameView } from "@/game/types";
 import { api, loadUser, saveUser } from "@/lib/client";
 import { SITE } from "@/lib/site";
 import { CardImage, Rules, WhoFields } from "./bits";
+import { Backdrop } from "./scenery";
 
 const FAN = [40, 5, 1, 38, 24];
 
@@ -41,6 +42,8 @@ export function Home() {
   }
 
   return (
+    <>
+    <Backdrop phase="lobby" />
     <main className="home">
       <header className="hero">
         <div className="fan" aria-hidden="true">
@@ -79,11 +82,12 @@ export function Home() {
         {error && <p className="error" role="alert">{error}</p>}
       </section>
 
-      <section className="how">
+      <section className="paper how">
         <h2>How it goes</h2>
         <Rules />
-        <p className="small">3 to 8 players, about half an hour. Everybody plays on their own phone or computer, in one room or on a call.</p>
+        <p className="small">3 to 8 players, about half an hour. Everybody plays on their own phone or computer, in one room or on a call. The game master can also turn it into a drinking game.</p>
       </section>
     </main>
+    </>
   );
 }

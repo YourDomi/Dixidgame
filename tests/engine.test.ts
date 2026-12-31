@@ -65,7 +65,7 @@ describe("lobby", () => {
   it("ignores settings that do not exist", () => {
     const { g, ctx } = setup(3);
     act(g, "p0", { type: "settings", settings: { target: 1, timer: 7 } }, ctx);
-    expect(g.settings).toEqual({ target: 30, timer: 0 });
+    expect(g.settings).toEqual({ target: 30, timer: 0, drinks: false });
   });
 
   it("does not let strangers move", () => {
@@ -130,6 +130,44 @@ describe("a round", () => {
     act(g, a, { type: "vote", card: g.tellerCard! }, ctx);
     expect(() => act(g, a, { type: "vote", card: g.tellerCard! }, ctx)).toThrow("already voted");
     expect(() => act(g, "p0", { type: "next", round: 1 }, ctx)).toThrow("moved on");
+  });
+});
+
+describe("the drinking game", () => {
+  function voted(pick: (g: Game, id: string, others: string[]) => number, drinks = true) {
+    const s = started(5, { drinks });
+    toVote(s.g, s.ctx);
+    const ids = listeners(s.g);
+    for (const id of ids) act(s.g, id, { type: "vote", card: pick(s.g, id, ids.filter((x) => x !== id)) }, s.ctx);
+    return s;
+  }
+
+  it("makes everybody drink who fell for a bluff, and lets the bluffer hand out sips", () => {
+    // The first listener finds it, the others all fall for the card of the first.
+    const { g, ctx } = voted((g, id, others) => (id === listeners(g)[0] ? g.tellerCard! : cardsOf(g, others[0]!)[0]!));
+    const [a, b, c, d] = listeners(g) as [string, string, string, string];
+    const sips = g.result!.sips!;
+    expect([g.tellerId!, a, b, c, d].map((id) => sips[id]!.drink)).toEqual([0, 0, 1, 1, 1]);
+    expect(sips[a]!.give).toBe(3);
+    expect(() => act(g, a, { type: "give", to: a, round: 1 }, ctx)).toThrow("somebody else");
+    expect(() => act(g, b, { type: "give", to: a, round: 1 }, ctx)).toThrow("no sips");
+    act(g, a, { type: "give", to: b, round: 1 }, ctx);
+    act(g, a, { type: "give", to: b, round: 1 }, ctx);
+    act(g, a, { type: "give", to: g.tellerId!, round: 1 }, ctx);
+    expect(() => act(g, a, { type: "give", to: b, round: 1 }, ctx)).toThrow("no sips");
+    expect(viewFor(g, a, ctx.now).players.find((p) => p.id === b)!.sips).toBe(3);
+  });
+
+  it("makes only the storyteller drink when the clue was too clear", () => {
+    const { g } = voted((g) => g.tellerCard!);
+    expect(g.seats.map((id) => g.result!.sips![id]!.drink).reduce((x, y) => x + y)).toBe(2);
+    expect(g.result!.sips![g.tellerId!]!.drink).toBe(2);
+  });
+
+  it("pours nothing in a normal game", () => {
+    const { g, ctx } = voted((g) => g.tellerCard!, false);
+    expect(g.result!.sips).toBeUndefined();
+    expect(() => act(g, g.tellerId!, { type: "give", to: g.seats[0]!, round: 1 }, ctx)).toThrow("no sips");
   });
 });
 

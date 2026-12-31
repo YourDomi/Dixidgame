@@ -1,7 +1,7 @@
-// Plays a whole game in real browsers: node e2e/play.mjs [url] [players] [folder for screenshots]
+// Plays a whole game in real browsers: node e2e/play.mjs [url] [players] [folder for screenshots] [drinks]
 import { createRequire } from "node:module";
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
-const [url = "http://localhost:3000", count = "4", shots] = process.argv.slice(2);
+const [url = "http://localhost:3000", count = "4", shots, drinks] = process.argv.slice(2);
 const NAMES = ["Ada", "Bo", "Cleo", "Dries", "Elif", "Finn", "Gus", "Hanne"].slice(0, Number(count));
 const CLUES = ["Sunday, far too early", "What my mother warned me about", "Almost home", "The quiet part", "Not again", "Second chance"];
 
@@ -20,14 +20,22 @@ const taken = new Set();
 const shot = async (name, page) => {
   if (!shots || taken.has(name)) return;
   taken.add(name);
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(2200);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (wide > 0) problems.push(`${name}: page is ${wide}px too wide`);
-  await page.screenshot({ path: `${shots}/${name}.png` });
+  await page.screenshot({ path: `${shots}/${name}.png`, fullPage: /reveal|give|over|poured|water|lobby|home/.test(name) });
 };
 const all = (fn) => Promise.all(seats.map(fn));
 const phase = (page) => page.evaluate(() => document.documentElement.dataset.phase);
-const until = (page, phases) => page.waitForFunction((p) => p.includes(document.documentElement.dataset.phase), phases, { timeout: 20000 });
+const until = async (page, phases) => {
+  try {
+    await page.waitForFunction((p) => p.includes(document.documentElement.dataset.phase), phases, { timeout: 20000 });
+  } catch {
+    const said = await page.locator(".toast").allTextContents();
+    throw new Error(`round ${round + 1}: waited for ${phases}, still at ${await phase(page)} ${said.join(" ")}`);
+  }
+};
+let round = 0;
 
 const [host, desk] = seats;
 await host.page.goto(url);
@@ -55,13 +63,13 @@ await all(async ({ name, page }, i) => {
 });
 await host.page.getByText(`${NAMES.length} of 8`).waitFor();
 await host.page.getByRole("radio", { name: "15 points" }).check();
+if (drinks) await host.page.getByRole("radio", { name: "Drinking game" }).check();
 await desk.page.getByText("starts the game when everybody is here").waitFor();
 await shot("lobby-phone", host.page);
 await shot("lobby-desk", desk.page);
 if (await desk.page.getByRole("button", { name: "Start the game" }).count()) problems.push("a guest can start the game");
 await host.page.getByRole("button", { name: "Start the game" }).click();
 
-let round = 0;
 for (; round < 40; round++) {
   await all(({ page }) => until(page, ["clue"]));
   const tellers = await all(({ page }) => page.getByRole("heading", { name: "Your turn to tell" }).count());
@@ -100,6 +108,22 @@ for (; round < 40; round++) {
   await all(({ page }) => until(page, ["reveal"]));
   await shot("reveal-phone", host.page);
   await shot("reveal-desk", desk.page);
+  if (drinks) {
+    // Everybody who fooled somebody hands out their sips.
+    const poured = await all(async ({ page }, i) => {
+      await page.getByRole("heading", { name: "Who drinks" }).waitFor();
+      let n = 0;
+      for (; n < 3 && (await page.locator(".give button").count()); n++) {
+        if (!n) await shot(i === 1 ? "give-desk" : "give-phone", page);
+        const text = await page.locator(".give p").innerText();
+        await page.locator(".give button").nth((round + n) % (NAMES.length - 1)).click();
+        await page.waitForFunction((t) => document.querySelector(".give p")?.innerText !== t, text);
+      }
+      return n;
+    });
+    if (poured.reduce((a, b) => a + b)) await shot("poured", host.page);
+    if (round === 4) await shot("water-round", desk.page);
+  } else if (await host.page.getByRole("heading", { name: "Who drinks" }).count()) problems.push("sips in a normal game");
   const next = host.page.getByRole("button", { name: /Next round|See who won/ });
   const last = (await next.textContent()) === "See who won";
   if (last) await shot("river-late", desk.page);

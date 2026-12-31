@@ -8,12 +8,18 @@ export const TARGETS = [15, 30, 45] as const;
 export const TIMERS = [0, 60, 120] as const;
 /** A player who has not polled for this long is shown as away. */
 export const AWAY_AFTER = 60_000;
+/** However many votes your card gets, you never hand out more sips than this. */
+export const MAX_GIVE = 3;
+/** Every so many rounds of a drinking game, everybody has water. */
+export const WATER_EVERY = 5;
 
 export type Phase = "lobby" | "clue" | "play" | "vote" | "reveal" | "over";
 
 export interface Settings {
   target: number;
   timer: number;
+  /** Drinking game: the reveal also says who takes a sip. */
+  drinks: boolean;
 }
 
 export interface Player {
@@ -23,6 +29,7 @@ export interface Player {
   score: number;
   hand: number[];
   lastSeen: number;
+  sips: number;
 }
 
 export interface TableCard {
@@ -39,9 +46,19 @@ export interface Gain {
   decoy: number;
 }
 
+export interface Sips {
+  /** Sips to take yourself. */
+  drink: number;
+  /** Sips to hand out, and to whom they went so far. */
+  give: number;
+  to: string[];
+}
+
 export interface RoundResult {
   outcome: Outcome;
   gains: Record<string, Gain>;
+  /** Only in a drinking game. */
+  sips?: Record<string, Sips>;
 }
 
 /** Everything the server knows. Never sent to a browser: see view.ts. */
@@ -77,6 +94,7 @@ export type Action =
   | { type: "play"; cards: number[] }
   | { type: "vote"; card: number }
   | { type: "skip"; round: number; phase: Phase }
+  | { type: "give"; to: string; round: number }
   | { type: "next"; round: number }
   | { type: "leave" }
   | { type: "kick"; id: string }
@@ -88,6 +106,7 @@ export interface PlayerView {
   name: string;
   color: number;
   score: number;
+  sips: number;
   away: boolean;
   /** Takes part in the current round. */
   seated: boolean;

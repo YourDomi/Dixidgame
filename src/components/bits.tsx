@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import titles from "@/game/cards.json";
-import { MAX_NAME } from "@/game/types";
+import { MAX_GIVE, MAX_NAME, WATER_EVERY } from "@/game/types";
 import { PLAYER_COLORS, colorOf } from "@/lib/site";
 
 export function Boat({ color, size = 28, label }: { color: number; size?: number; label?: string }) {
@@ -105,7 +105,7 @@ export function SureButton({ children, sure, onSure, disabled, className = "butt
   );
 }
 
-export function Rules() {
+export function Rules({ drinks = false }: { drinks?: boolean }) {
   return (
     <ol className="rules">
       <li><b>One player tells.</b> They pick a card from their hand and give it a clue: a word, a line from a song, a memory.</li>
@@ -116,6 +116,13 @@ export function Rules() {
         the storyteller gets nothing and the others get 2. Each vote on your own card gives you 1 more.
       </li>
       <li><b>So tell half.</b> Too clear and everybody knows. Too vague and nobody does.</li>
+      {drinks && (
+        <li>
+          <b>And the sips.</b> Voted for the wrong card: 1 sip. Everybody or nobody found it: 2 for the storyteller.
+          For each vote on your own card you hand out a sip, {MAX_GIVE} at most. Every {WATER_EVERY} rounds everybody has a glass of water.
+          Alcohol-free counts just as much, and nobody has to.
+        </li>
+      )}
     </ol>
   );
 }

@@ -1,6 +1,6 @@
 import {
-  AWAY_AFTER, CARD_COUNT, MAX_CLUE, MAX_NAME, MAX_PLAYERS, MIN_PLAYERS, TARGETS, TIMERS,
-  type Action, type Gain, type Game, type Player, type RoundResult,
+  AWAY_AFTER, CARD_COUNT, MAX_CLUE, MAX_GIVE, MAX_NAME, MAX_PLAYERS, MIN_PLAYERS, TARGETS, TIMERS,
+  type Action, type Gain, type Game, type Player, type RoundResult, type Sips,
 } from "./types";
 
 /** A move that is not allowed. The message is shown to the player as it is. */
@@ -26,7 +26,7 @@ function shuffle<T>(list: T[], random: () => number): T[] {
 export function createGame(id: string, hostId: string, ctx: Ctx): Game {
   return {
     id, v: 1, createdAt: ctx.now, phase: "lobby", hostId,
-    settings: { target: 30, timer: 0 },
+    settings: { target: 30, timer: 0, drinks: false },
     players: [], seats: [], round: 0, tellerId: null, nextTellerId: null, tellerCard: null, clue: "",
     deck: [], discard: [], table: [], votes: {}, result: null, deadline: null,
   };
@@ -122,8 +122,21 @@ export function scoreRound(g: Game): RoundResult {
   return { outcome, gains };
 }
 
+/** Who drinks: a storyteller who was too clear or too vague, otherwise whoever fell for a bluff. */
+export function pourRound(g: Game, r: RoundResult): Record<string, Sips> {
+  return Object.fromEntries(g.seats.map((id) => {
+    const missed = g.votes[id] !== undefined && g.votes[id] !== g.tellerCard;
+    const drink = r.outcome === "some" ? (id !== g.tellerId && missed ? 1 : 0) : id === g.tellerId ? 2 : 0;
+    return [id, { drink, give: Math.min(MAX_GIVE, r.gains[id]?.decoy ?? 0), to: [] }];
+  }));
+}
+
 function reveal(g: Game, ctx: Ctx) {
   g.result = scoreRound(g);
+  if (g.settings.drinks) {
+    g.result.sips = pourRound(g, g.result);
+    for (const p of g.players) p.sips = (p.sips ?? 0) + (g.result.sips[p.id]?.drink ?? 0);
+  }
   for (const p of g.players) {
     const gain = g.result.gains[p.id];
     if (gain) p.score += gain.story + gain.decoy;
@@ -221,7 +234,8 @@ export function act(g: Game, me: string, a: Action, ctx: Ctx): void {
     case "settings": {
       mustHost();
       mustPhase("lobby");
-      const { target, timer } = a.settings ?? {};
+      const { target, timer, drinks } = a.settings ?? {};
+      if (typeof drinks === "boolean") g.settings.drinks = drinks;
       if (target !== undefined && (TARGETS as readonly number[]).includes(target)) g.settings.target = target;
       if (timer !== undefined && (TIMERS as readonly number[]).includes(timer)) g.settings.timer = timer;
       break;
@@ -230,7 +244,7 @@ export function act(g: Game, me: string, a: Action, ctx: Ctx): void {
       mustHost();
       mustPhase("lobby");
       if (g.players.length < MIN_PLAYERS) throw new GameError(`You need at least ${MIN_PLAYERS} players.`);
-      g.players = shuffle(g.players, ctx.random).map((x) => ({ ...x, score: 0, hand: [] }));
+      g.players = shuffle(g.players, ctx.random).map((x) => ({ ...x, score: 0, sips: 0, hand: [] }));
       g.deck = shuffle(Array.from({ length: CARD_COUNT }, (_, i) => i + 1), ctx.random);
       g.discard = [];
       g.table = [];
@@ -281,6 +295,16 @@ export function act(g: Game, me: string, a: Action, ctx: Ctx): void {
       }
       goOn(g, ctx);
       break;
+    case "give": {
+      mustPhase("reveal");
+      const mine = g.result?.sips?.[me];
+      const other = find(g, a.to);
+      if (a.round !== g.round || !mine || mine.to.length >= mine.give) throw new GameError("You have no sips to hand out.");
+      if (!other || other.id === me) throw new GameError("Pick somebody else at the table.");
+      mine.to.push(other.id);
+      other.sips = (other.sips ?? 0) + 1;
+      break;
+    }
     case "next":
       mustHost();
       mustPhase("reveal");
@@ -308,7 +332,7 @@ export function act(g: Game, me: string, a: Action, ctx: Ctx): void {
         seats: [], round: 0, tellerId: null, nextTellerId: null, tellerCard: null, clue: "",
         deck: [], discard: [], table: [], votes: {}, result: null,
       });
-      for (const x of g.players) Object.assign(x, { score: 0, hand: [] });
+      for (const x of g.players) Object.assign(x, { score: 0, sips: 0, hand: [] });
       setPhase(g, "lobby", ctx);
       break;
     default:
@@ -332,5 +356,5 @@ function join(g: Game, me: string, a: { name: string; color: number }, ctx: Ctx)
   while (taken.has(color)) color = (color + 1) % MAX_PLAYERS;
   // Late arrivals start level with whoever is last.
   const score = g.phase === "lobby" ? 0 : Math.min(...g.players.map((x) => x.score));
-  g.players.push({ id: me, name, color, score, hand: [], lastSeen: ctx.now });
+  g.players.push({ id: me, name, color, score, sips: 0, hand: [], lastSeen: ctx.now });
 }

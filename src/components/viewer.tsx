@@ -24,7 +24,7 @@ export function Viewer({ cards, card, onCard, children }: {
   return (
     <Modal open={at >= 0} onClose={() => onCard(null)} label="Card" className="viewer">
       <div
-        className="stage"
+        className="close-up"
         onKeyDown={(e) => {
           if (e.target instanceof HTMLInputElement) return;
           if (e.key === "ArrowRight") step(1);

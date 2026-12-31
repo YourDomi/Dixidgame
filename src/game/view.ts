@@ -32,7 +32,7 @@ export function viewFor(g: Game, me: string | null, now: number): GameView {
     hostAway: !host || isAway(host, now),
     settings: g.settings,
     players: g.players.map((p) => ({
-      id: p.id, name: p.name, color: p.color, score: p.score,
+      id: p.id, name: p.name, color: p.color, score: p.score, sips: p.sips ?? 0,
       away: p.id !== me && isAway(p, now),
       seated: g.seats.includes(p.id),
       done: !waitingFor.has(p.id),
