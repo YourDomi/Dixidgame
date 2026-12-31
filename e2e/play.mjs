@@ -81,6 +81,19 @@ for (; round < 40; round++) {
   if (t !== desk) await shot("clue-viewer-phone", t.page);
   if (t === desk) await shot("clue-viewer-desk", t.page);
   await t.page.getByRole("button", { name: "Tell it" }).click();
+  if (round === 1) {
+    // Back by accident, in the middle of a game: the start page brings you straight back.
+    await host.page.goto(url);
+    await host.page.getByText(`You are still in game ${id}`).waitFor();
+    await host.page.waitForTimeout(600);
+    await shot("resume-phone", host.page);
+    await host.page.getByRole("link", { name: "Back to the game" }).click();
+    await desk.page.locator(".wordmark").click();
+    await shot("resume-desk", desk.page);
+    await desk.page.getByRole("link", { name: "Back to the game" }).click();
+    await until(host.page, ["play"]);
+    await until(desk.page, ["play"]);
+  }
   const others = seats.filter((s) => s !== t);
   await Promise.all(others.map(async ({ page }, i) => {
     await until(page, ["play"]);
@@ -144,6 +157,9 @@ await shot("menu", host.page);
 await host.page.getByRole("button", { name: "Leave the game" }).click();
 await host.page.getByRole("button", { name: "Sure?" }).click();
 await host.page.waitForURL(`${url}/`);
+await host.page.getByRole("button", { name: "Start a new game" }).waitFor();
+await host.page.waitForTimeout(800);
+if (await host.page.getByText("You are still in game").count()) problems.push("the start page offers a game you left");
 await Promise.any(seats.slice(1).map(({ page }) => page.getByRole("button", { name: "Start the game" }).waitFor({ timeout: 8000 })));
 console.log(`${round + 1} rounds\n${scores[0]}`);
 console.log(problems.length ? `PROBLEMS\n${problems.join("\n")}` : "no problems");

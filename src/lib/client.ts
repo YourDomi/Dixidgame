@@ -32,6 +32,24 @@ export function saveUser(user: User): User {
   return user;
 }
 
+const SEAT = "halftale.game";
+
+/** The game you last sat down at, so the start page can bring you back to it. */
+export function loadSeat(): string | null {
+  try {
+    return localStorage.getItem(SEAT);
+  } catch {
+    return null;
+  }
+}
+
+export function keepSeat(id: string, seated: boolean) {
+  try {
+    if (seated) localStorage.setItem(SEAT, id);
+    else if (localStorage.getItem(SEAT) === id) localStorage.removeItem(SEAT);
+  } catch {}
+}
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
     super(message);
@@ -74,6 +92,7 @@ export function useGame(id: string) {
     // An answer that was overtaken by a newer one is old news.
     if (next.v < latest.current) return;
     latest.current = next.v;
+    keepSeat(next.id, next.you !== null);
     setView(next);
     setEndsAt(next.left === null ? null : Date.now() + next.left);
   }, []);
@@ -96,6 +115,7 @@ export function useGame(id: string) {
       } catch (e) {
         if (stopped) return;
         if (e instanceof ApiError && e.status === 404) {
+          keepSeat(id, false);
           setMissing(true);
           return;
         }

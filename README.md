@@ -18,7 +18,7 @@ The rules are in the app, under **Menu**. Good to know:
   Every five rounds everybody has a glass of water. For adults; alcohol-free works just as well.
 - Somebody can join halfway. They play from the next round, level with whoever is last.
 - The game master can go on without a slow player, and remove one. When the game master is away for a minute, another player can take over.
-- Your seat belongs to the browser you joined with. Refreshing is fine, another browser is a new player.
+- Your seat belongs to the browser you joined with. Refreshing is fine, and after going back by accident the start page brings you back to your game. Another browser is a new player.
 - Games are deleted about three days after the last move.
 
 ## How it works
