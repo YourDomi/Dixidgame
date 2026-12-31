@@ -22,11 +22,17 @@ export interface Store {
 const PREFIX = "games/";
 const pathOf = (id: string) => `${PREFIX}${id}.json`;
 
+/**
+ * A response that was compressed on the way has a weak ETag (`W/"..."`), which
+ * never matches on a write: from then on nobody could make a move.
+ */
+export const strongEtag = (etag: string) => etag.replace(/^W\//, "");
+
 const blobStore: Store = {
   async read(id) {
-    const res = await get(pathOf(id), { access: "private", useCache: false });
+    const res = await get(pathOf(id), { access: "private", useCache: false, headers: { "accept-encoding": "identity" } });
     if (!res || res.statusCode !== 200) return null;
-    return { game: (await new Response(res.stream).json()) as Game, etag: res.blob.etag };
+    return { game: (await new Response(res.stream).json()) as Game, etag: strongEtag(res.blob.etag) };
   },
   async create(game) {
     try {

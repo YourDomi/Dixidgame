@@ -5,6 +5,7 @@ import { viewFor } from "@/game/view";
 import { store as defaultStore, type Store, type Stored } from "./store";
 
 export class NotFound extends Error {}
+class Busy extends GameError {}
 
 /** No vowels, so an id never spells a word. */
 const LETTERS = "BCDFGHJKLMNPQRSTVWXZ";
@@ -40,8 +41,8 @@ export function gameService(store: Store = defaultStore) {
   }
 
   /** Read, change, write. When somebody else was first: again, on their version. */
-  async function change(id: string, fn: (g: Game, ctx: Ctx) => void): Promise<Game> {
-    for (let attempt = 0; attempt < 10; attempt++) {
+  async function changeNow(id: string, fn: (g: Game, ctx: Ctx) => void, tries: number): Promise<Game> {
+    for (let attempt = 0; attempt < tries; attempt++) {
       const stored = await store.read(id);
       if (!stored) throw new NotFound();
       const game = structuredClone(stored.game);
@@ -53,7 +54,19 @@ export function gameService(store: Store = defaultStore) {
       }
       await pause(40 * (attempt + 1) * (0.5 + Math.random()));
     }
-    throw new GameError("It is busy at the table. Try again.");
+    if (tries > 2) console.error(`gave up on a write after ${tries} tries`);
+    throw new Busy("It is busy at the table. Try again.");
+  }
+
+  /** Moves that reach the same server wait in line, so they do not clash with each other. */
+  const lines = new Map<string, Promise<unknown>>();
+  function change(id: string, fn: (g: Game, ctx: Ctx) => void, tries = 10): Promise<Game> {
+    const run = () => changeNow(id, fn, tries);
+    const mine = (lines.get(id) ?? Promise.resolve()).then(run, run);
+    lines.set(id, mine);
+    const done = () => { if (lines.get(id) === mine) lines.delete(id); };
+    mine.then(done, done);
+    return mine;
   }
 
   function touch(g: Game, me: string, now: number) {
@@ -81,11 +94,16 @@ export function gameService(store: Store = defaultStore) {
       const player = stored.game.players.find((p) => p.id === me);
       const late = stored.game.deadline !== null && now >= stored.game.deadline;
       if (me && player && (late || now - player.lastSeen > SEEN_EVERY)) {
-        const game = await change(id, (g, ctx) => {
-          tick(g, ctx);
-          touch(g, me, ctx.now);
-        });
-        return viewFor(game, me, now);
+        try {
+          const game = await change(id, (g, ctx) => {
+            tick(g, ctx);
+            touch(g, me, ctx.now);
+          }, 2);
+          return viewFor(game, me, now);
+        } catch (e) {
+          // Looking at the table must work, also when it is too busy to write down who is there.
+          if (!(e instanceof Busy)) throw e;
+        }
       }
       return viewFor(stored.game, me, now);
     },

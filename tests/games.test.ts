@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { NotFound, gameService, playerId } from "@/server/games";
-import { fileStore } from "@/server/store";
+import { fileStore, strongEtag } from "@/server/store";
 
 const service = () => gameService(fileStore(mkdtempSync(path.join(tmpdir(), "halftale-"))));
 const id = (n: number) => playerId(`secret-secret-secret-${n}`)!;
@@ -35,6 +35,22 @@ describe("the game service", () => {
     const after = await s.view(game.id, id(0));
     expect(after.phase).toBe("vote");
     expect(after.table).toHaveLength(8);
+  });
+
+  it("still shows the table when who is there cannot be written down", async () => {
+    const store = fileStore(mkdtempSync(path.join(tmpdir(), "halftale-")));
+    const game = await gameService(store).create(id(0), "Ada", 0);
+    const stored = (await store.read(game.id))!;
+    stored.game.players[0]!.lastSeen = 0;
+    await store.write(stored.game, stored.etag);
+    const busy = gameService({ ...store, write: async () => null });
+    expect((await busy.view(game.id, id(0))).phase).toBe("lobby");
+    await expect(busy.act(game.id, id(1), { type: "join", name: "Bo", color: 1 })).rejects.toThrow("busy");
+  });
+
+  it("writes with the ETag of the document, not of its compressed copy", () => {
+    expect(strongEtag('W/"abc"')).toBe('"abc"');
+    expect(strongEtag('"abc"')).toBe('"abc"');
   });
 
   it("does not know games that are not there", async () => {
