@@ -72,6 +72,13 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 await mkdir(path.join(root, "public/table"), { recursive: true });
 const b = await open();
 const only = process.argv[2];
+// Dimmed here and not in the browser: a filter over the whole screen makes everything on top of it slow.
+const dim = async (s, name, w, h) => {
+  const tone = name === "dawn" ? 0.95 : 0.78;
+  const shade = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><radialGradient id="v" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(${w / 2} ${h * 0.3}) scale(${w * 1.2} ${h * 0.9})"><stop offset="0" stop-color="#080714" stop-opacity=".22"/><stop offset="1" stop-color="#080714" stop-opacity=".78"/></radialGradient><rect width="100%" height="100%" fill="url(#v)"/></svg>`;
+  const toned = await s.modulate({ saturation: tone, brightness: tone }).png().toBuffer();
+  return sharp(toned).composite([{ input: Buffer.from(shade) }]);
+};
 const draw = async (art, w, h, save, look) => {
   const page = await b.newPage({ viewport: { width: w, height: h } });
   await page.setContent(`<style>*{margin:0}</style>${sheet(art, w, h, look)}`);
@@ -80,8 +87,8 @@ const draw = async (art, w, h, save, look) => {
 };
 await Promise.all([
   ...Object.entries(scenes).filter(([name]) => !only || name === only).flatMap(([name, scene]) => [
-    draw(scene(1800, 1125), 1800, 1125, (s) => s.webp({ quality: 72 }).toFile(path.join(root, `public/table/${name}.webp`)), { grain: 0.4, vignette: 0.3 }),
-    draw(scene(800, 1500), 800, 1500, (s) => s.webp({ quality: 70 }).toFile(path.join(root, `public/table/${name}-tall.webp`)), { grain: 0.4, vignette: 0.3 }),
+    draw(scene(1800, 1125), 1800, 1125, async (s) => (await dim(s, name, 1800, 1125)).webp({ quality: 74 }).toFile(path.join(root, `public/table/${name}.webp`)), { grain: 0.4, vignette: 0.3 }),
+    draw(scene(800, 1500), 800, 1500, async (s) => (await dim(s, name, 800, 1500)).webp({ quality: 72 }).toFile(path.join(root, `public/table/${name}-tall.webp`)), { grain: 0.4, vignette: 0.3 }),
   ]),
   draw(back(), 800, 1200, (s) => s.resize(480).webp({ quality: 80 }).toFile(path.join(root, "public/cards/back.webp"))),
 ]);

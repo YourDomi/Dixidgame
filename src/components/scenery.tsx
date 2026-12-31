@@ -7,15 +7,61 @@ const SCENES: Record<Phase, string> = {
   lobby: "harbour", clue: "night", play: "woods", vote: "deep", reveal: "stage", over: "dawn",
 };
 
-/** The paper landscape behind the table. Every step has its own, and they fade into each other. */
+const FADE = 1300;
+const fileOf = (scene: string) => `/table/${scene}${matchMedia("(orientation: portrait)").matches ? "-tall" : ""}.webp`;
+const ready = async (scene: string) => {
+  const img = new Image();
+  img.src = fileOf(scene);
+  await img.decode().catch(() => {});
+};
+
+/**
+ * The paper landscape behind the table. Every step has its own, and they fade into each other.
+ * It stands still and has no filters: anything that moves here has the whole screen drawn again.
+ */
 export function Backdrop({ phase }: { phase: Phase }) {
   const scene = SCENES[phase];
-  const [seen, setSeen] = useState([scene]);
-  if (!seen.includes(scene)) setSeen([...seen, scene]);
+  // The last one is on top. The one below it goes when the fade is over.
+  const [shown, setShown] = useState([scene]);
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void ready(scene).then(() => {
+      if (stopped) return;
+      setShown((s) => (s.at(-1) === scene ? s : [...s.filter((x) => x !== scene).slice(-1), scene]));
+      timer = setTimeout(() => setShown([scene]), FADE + 100);
+    });
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [scene]);
   return (
     <div className="backdrop" aria-hidden="true">
-      {seen.map((s) => <div key={s} className={`scene ${s} ${s === scene ? "on" : ""}`} />)}
+      {shown.map((s, i) => <div key={s} className={`scene ${s} ${i ? "in" : ""}`} />)}
     </div>
+  );
+}
+
+/** Fetches the other landscapes while nobody is waiting for them. */
+export function usePreloadedScenes() {
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      for (const s of Object.values(SCENES)) await ready(s);
+    }, 1500);
+    return () => clearTimeout(t);
+  }, []);
+}
+
+/** Drawn once and then only slid along, which costs the browser next to nothing. */
+export function Wave({ kind, length }: { kind: "far" | "mid" | "near"; length: number }) {
+  return (
+    <svg className={`wave ${kind}`} style={{ "--len": `${length}px` } as CSSProperties} aria-hidden="true">
+      <pattern id={`wave-${kind}`} width={length} height="90" patternUnits="userSpaceOnUse">
+        <path transform={`scale(${length / 120} 1)`} d="M0 14Q15 -4 30 10Q34 14 44 12Q60 2 74 11Q80 15 90 12Q106 4 120 14V90H0Z" fill="currentColor" />
+      </pattern>
+      <rect width="100%" height="100%" fill={`url(#wave-${kind})`} />
+    </svg>
   );
 }
 

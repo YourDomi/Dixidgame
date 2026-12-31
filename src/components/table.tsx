@@ -10,7 +10,7 @@ import {
 import { loadUser, saveUser, useGame } from "@/lib/client";
 import { SITE } from "@/lib/site";
 import { Boat, CardImage, Modal, Rules, SureButton, WhoFields, names } from "./bits";
-import { Backdrop, Confetti, Crown, Glass, Island } from "./scenery";
+import { Backdrop, Confetti, Crown, Glass, Island, Wave, usePreloadedScenes } from "./scenery";
 import { Viewer } from "./viewer";
 
 type Act = (a: Action) => Promise<boolean>;
@@ -34,6 +34,7 @@ function yourMove(g: GameView): boolean {
 export function Table({ id }: { id: string }) {
   const { view: g, endsAt, missing, offline, error, clearError, busy, act } = useGame(id);
   const [menu, setMenu] = useState(false);
+  usePreloadedScenes();
   const phase = g?.you ? g.phase : "lobby";
   const move = g ? yourMove(g) : false;
 
@@ -192,7 +193,7 @@ function River({ g }: { g: GameView }) {
   const seen: Record<number, number> = {};
   return (
     <section className="river" aria-label={`Score, first to ${g.settings.target}`}>
-      <div className="water"><i className="wave far" /><i className="wave mid" /><div className="lane">
+      <div className="water"><Wave kind="far" length={120} /><Wave kind="mid" length={96} /><div className="lane">
         <Island target={g.settings.target} />
         {g.players.map((p, i) => {
           const spot = Math.min(p.score, g.settings.target);
@@ -204,7 +205,7 @@ function River({ g }: { g: GameView }) {
             </span>
           );
         })}
-      </div><i className="wave near" /></div>
+      </div><Wave kind="near" length={72} /></div>
       <ul className="crew">
         {g.players.map((p) => (
           <li key={p.id} className={`${p.away ? "away" : ""} ${p.id === g.you?.id ? "me" : ""} ${stateOf(g, p)}`}>

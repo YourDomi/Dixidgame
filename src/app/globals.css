@@ -14,7 +14,6 @@
   --bg: #0d2c2f;
   --deep: #0a2225;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .12 0 0 0 .7 -.25'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.3'/%3E%3C/svg%3E");
-  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='90' preserveAspectRatio='none'%3E%3Cpath d='M0 14Q15 -4 30 10Q34 14 44 12Q60 2 74 11Q80 15 90 12Q106 4 120 14V90H0Z'/%3E%3C/svg%3E");
   --hold: 0 1px 2px rgb(13 10 36 / .75), 0 0 18px rgb(13 10 36 / .55);
   --shadow: 0 2px 5px rgb(6 5 16 / .35), 0 16px 34px rgb(6 5 16 / .45);
 }
@@ -44,11 +43,9 @@ a { color: inherit; }
 
 /* The paper landscape */
 .backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
-.scene { position: absolute; inset: -14px; opacity: 0; background: center / cover no-repeat; filter: saturate(.78) brightness(.78); transition: opacity 1.4s; animation: drift 26s ease-in-out infinite alternate; }
-.scene.on { opacity: 1; }
-.backdrop::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 30%, rgb(8 7 20 / .22), rgb(8 7 20 / .78)); }
-@keyframes drift { from { transform: scale(1.01) translateX(-6px); } to { transform: scale(1.05) translateX(6px); } }
-.scene.dawn { filter: saturate(.95) brightness(.95); }
+.scene { position: absolute; inset: 0; background: center / cover no-repeat; }
+.scene.in { animation: fade 1.3s ease-in-out backwards; }
+@keyframes fade { from { opacity: 0; } }
 .harbour { background-image: url(/table/harbour.webp); } .night { background-image: url(/table/night.webp); }
 .woods { background-image: url(/table/woods.webp); } .deep { background-image: url(/table/deep.webp); }
 .scene.stage { background-image: url(/table/stage.webp); } .dawn { background-image: url(/table/dawn.webp); }
@@ -140,15 +137,15 @@ fieldset { border: 0; padding: 0; min-width: 0; }
 .invite .code { font-size: 1.1rem; color: var(--gold); }
 .notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin: .5rem 1rem 0; padding: .6rem .9rem; border-radius: 12px; background: var(--cream); color: var(--ink); }
 
-.river { margin-inline: calc(50% - 50vw); padding-inline: max(1rem, calc(50vw - 590px + 1rem)); background: linear-gradient(var(--deep), var(--deep)) 0 74px / 100% calc(100% - 74px) no-repeat; filter: drop-shadow(0 6px 10px rgb(13 10 36 / .35)); }
-.water { position: relative; height: 80px; margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); }
-.wave { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; mask: var(--wave) repeat-x 0 0 / 120px 90px; background: color-mix(in srgb, var(--deep) 80%, #fff); animation: flow 9s linear infinite; }
-.wave.mid { height: 31px; background: color-mix(in srgb, var(--deep) 90%, #fff); mask-size: 96px 90px; animation: flow-mid 7s linear infinite reverse; }
-.wave.near { height: 20px; z-index: 12; background: var(--deep); mask-size: 72px 90px; animation: flow-near 6s linear infinite; }
-@keyframes flow { to { mask-position: 120px 0; } } @keyframes flow-mid { to { mask-position: 96px 0; } } @keyframes flow-near { to { mask-position: 72px 0; } }
+.river { margin-inline: calc(50% - 50vw); padding-inline: max(1rem, calc(50vw - 590px + 1rem)); background: linear-gradient(var(--deep), var(--deep)) 0 74px / 100% calc(100% - 74px) no-repeat; }
+.water { position: relative; overflow: hidden; height: 80px; margin-inline: calc(50% - 50vw); padding-inline: calc(50vw - 50%); }
+.wave { position: absolute; left: calc(var(--len) * -1); width: calc(100% + var(--len)); bottom: 0; height: 40px; color: color-mix(in srgb, var(--deep) 80%, #fff); animation: flow 9s linear infinite; will-change: transform; }
+.wave.mid { height: 31px; color: color-mix(in srgb, var(--deep) 90%, #fff); animation-duration: 7s; animation-direction: reverse; }
+.wave.near { height: 20px; z-index: 12; color: var(--deep); animation-duration: 6s; }
+@keyframes flow { to { transform: translateX(var(--len)); } }
 .lane { position: relative; height: 100%; }
 .sailor { position: absolute; top: 18px; transition: left 1.6s cubic-bezier(.4, 0, .2, 1), transform .6s; }
-.sailor .boat { display: block; transform-origin: 50% 90%; animation: bob 3.4s ease-in-out calc(var(--i) * -.7s) infinite alternate; filter: drop-shadow(0 2px 2px rgb(13 10 36 / .35)); }
+.sailor .boat { display: block; transform-origin: 50% 90%; animation: bob 3.4s ease-in-out calc(var(--i) * -.7s) infinite alternate; will-change: transform; }
 @keyframes bob { from { transform: translateY(-2px) rotate(-4deg); } to { transform: translateY(3px) rotate(4deg); } }
 .island { position: absolute; right: -8px; bottom: 6px; }
 .crew { display: flex; flex-wrap: wrap; gap: .4rem; padding: .3rem 0 .8rem; }
@@ -202,8 +199,7 @@ button.card:hover { transform: translateY(-8px) rotate(-.8deg); }
 @keyframes land { from { opacity: 0; transform: translateY(90px) rotate(60deg) scale(1.5); } }
 .cards.shown { grid-template-columns: repeat(2, 1fr); gap: 1.1rem .9rem; }
 .cards.shown .truth { grid-column: 1 / -1; width: min(66%, 240px); justify-self: center; position: relative; z-index: 0; animation-delay: .5s; animation-duration: .8s; margin-block: 1rem .5rem; }
-.truth::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 42%; width: 200%; aspect-ratio: 1; translate: -50% -50%; background: repeating-conic-gradient(rgb(244 224 176 / .34) 0 3deg, transparent 3deg 10deg); mask: radial-gradient(closest-side, #000 45%, transparent); animation: rays 50s linear infinite; pointer-events: none; }
-@keyframes rays { to { transform: rotate(1turn); } }
+.truth::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 42%; width: 200%; aspect-ratio: 1; translate: -50% -50%; background: repeating-conic-gradient(rgb(244 224 176 / .34) 0 3deg, transparent 3deg 10deg); mask: radial-gradient(closest-side, #000 45%, transparent); pointer-events: none; }
 .truth .card { box-shadow: 0 0 0 3px var(--gold), 0 0 44px rgb(244 224 176 / .5), var(--shadow); }
 .owner { text-shadow: var(--hold); display: flex; align-items: center; justify-content: center; gap: .4rem; margin-top: .6rem; font-weight: 700; }
 .voters { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem; margin-top: .3rem; }
