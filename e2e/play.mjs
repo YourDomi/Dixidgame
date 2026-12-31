@@ -20,7 +20,7 @@ const taken = new Set();
 const shot = async (name, page) => {
   if (!shots || taken.has(name)) return;
   taken.add(name);
-  await page.waitForTimeout(2200);
+  await page.waitForTimeout(1900);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (wide > 0) problems.push(`${name}: page is ${wide}px too wide`);
   await page.screenshot({ path: `${shots}/${name}.png`, fullPage: /reveal|give|over|poured|water|lobby|home/.test(name) });

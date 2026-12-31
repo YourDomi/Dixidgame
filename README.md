@@ -8,11 +8,14 @@ Then everybody votes: which card did the storyteller mean?
 
 1. Fill in your name and press **Start a new game**. You are the game master.
 2. Share the four-letter game id or the link. The others fill in their name and join. No account needed.
-3. The game master chooses the length and the time per step, and starts the game.
+3. The game master chooses the length, the time per step and the kind of game, and starts the game.
 
 The rules are in the app, under **Menu**. Good to know:
 
 - With three players everybody lays two cards, from a hand of seven. Otherwise one card, from a hand of six.
+- **Drinking game** is a switch for the game master in the lobby. After each round the game says who takes a sip:
+  1 for voting for the wrong card, 2 for a storyteller whose card everybody or nobody found. For each vote on your own card you hand out a sip, 3 at most.
+  Every five rounds everybody has a glass of water. For adults; alcohol-free works just as well.
 - Somebody can join halfway. They play from the next round, level with whoever is last.
 - The game master can go on without a slow player, and remove one. When the game master is away for a minute, another player can take over.
 - Your seat belongs to the browser you joined with. Refreshing is fine, another browser is a new player.
@@ -39,9 +42,10 @@ npm run dev      # needs no settings: games are saved in .data/
 npm run check    # types, tests and build
 ```
 
-A whole game in real browsers, with Playwright installed: `node e2e/play.mjs http://localhost:3000 7`
+A whole game in real browsers, with Playwright installed: `node e2e/play.mjs http://localhost:3000 7`. Add a folder for screenshots, and `drinks` for the drinking game.
 
 **The cards.** Each card is one line in `art/scenes.mjs`, built from the shapes in `art/kit.mjs`.
-`npm run art` draws them all again, `npm run art -- 12` only card 12. Needs Playwright.
+`npm run art` draws them all again, `npm run art -- 12` only card 12.
+`node art/backdrops.mjs` draws the landscapes behind the table and the back of the cards, `node art/og.mjs` the picture for shared links. All need Playwright.
 
 **Hosting.** Every push to `main` goes live on Vercel. The project needs one private Blob store connected to it, nothing else.

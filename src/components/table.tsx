@@ -500,7 +500,7 @@ function Reveal({ g, act, busy, endsAt }: Props & { endsAt: number | null }) {
                 <Boat color={p.color} size={24} />
                 <span className="who">{p.name}</span>
                 <span className="why">{[gain.story && (p.id === g.tellerId ? "told it well" : r.outcome === "some" ? "found it" : "easy points"), gain.decoy && `${gain.decoy} ${gain.decoy === 1 ? "vote" : "votes"} on their card`].filter(Boolean).join(", ")}</span>
-                <b>+{sum(gain)}</b>
+                <b><i>+</i>{sum(gain)}</b>
               </li>
             );
           })}

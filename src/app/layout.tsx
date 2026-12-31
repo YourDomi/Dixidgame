@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Albert_Sans, Caprasimo } from "next/font/google";
+import { Albert_Sans, Gloock } from "next/font/google";
 import type { ReactNode } from "react";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
-const display = Caprasimo({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--display" });
+const display = Gloock({ weight: "400", subsets: ["latin", "latin-ext"], variable: "--display" });
 const body = Albert_Sans({ subsets: ["latin", "latin-ext"], variable: "--body" });
 
 const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#17595a", viewportFit: "cover" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0d2c2f", viewportFit: "cover" };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
